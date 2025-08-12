@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Travlounge Hourly Booking - Book Your Room</title>
+    <!-- ✅ Add this line -->
+  <meta name="csrf-token" content="{{ csrf_token }}">
+
+  <!-- ✅ Set window.csrf_token -->
+  <script>
+    window.csrf_token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f0f4f8;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* Message Modal - Kept for general messages, can be repurposed as toast notifications */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-content {
+      background-color: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      max-width: 450px;
+      width: 90%;
+      text-align: center;
+      transform: translateY(-20px);
+      transition: transform 0.3s ease;
+    }
+
+    .modal-overlay.show .modal-content {
+      transform: translateY(0);
+    }
+
+    .modal-content h3 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #1a202c;
+      margin-bottom: 15px;
+    }
+
+    .modal-content p {
+      font-size: 1rem;
+      color: #4a5568;
+      margin-bottom: 25px;
+      line-height: 1.6;
+    }
+
+    .modal-content button {
+      padding: 12px 25px;
+      background-color: #0d9488;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    .modal-content button:hover {
+      background-color: #0f766e;
+    }
+
+    /* New styles for the inline room layout section */
+    #roomLayoutSection {
+      background-color: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      max-width: 900px;
+      margin: 40px auto;
+      text-align: center;
+      display: none; /* Hidden by default, shown after search */
+    }
+
+    .room-layout-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+      grid-auto-rows: minmax(60px, auto);
+      width: 100%;
+      margin-top: 20px;
+    }
+
+    /* Define grid areas for larger screens */
+    @media (min-width: 768px) {
+      .room-layout-grid {
+        grid-template-columns: repeat(12, 1fr);
+        grid-template-rows: repeat(8, 1fr);
+      }
+      /* .reception-area { grid-area: 1 / 6 / 3 / 8; }
+      .swimming-pool-area { grid-area: 3 / 6 / 6 / 8; }
+      .banquet-hall-area { grid-area: 3 / 3 / 6 / 6; }
+      .restaurant-area { grid-area: 6 / 6 / 8 / 8; }
+      .health-club-area { grid-area: 6 / 8 / 8 / 10; }
+      .game-zone-area { grid-area: 6 / 3 / 8 / 6; }
+      .parking-left { grid-area: 3 / 1 / 8 / 3; }
+      .parking-right { grid-area: 3 / 10 / 8 / 12; } */
+      /* Individual rooms */
+      /* .room-101 { grid-area: 1 / 1 / 2 / 2; }
+      .room-102 { grid-area: 1 / 2 / 2 / 3; }
+      .room-103 { grid-area: 1 / 3 / 2 / 4; }
+      .room-104 { grid-area: 1 / 4 / 2 / 5; }
+      .room-105 { grid-area: 1 / 5 / 2 / 6; }
+      .room-106 { grid-area: 2 / 1 / 3 / 2; }
+      .room-107 { grid-area: 2 / 2 / 3 / 3; }
+      .room-108 { grid-area: 2 / 3 / 3 / 4; }
+      .room-109 { grid-area: 2 / 4 / 3 / 5; }
+      .room-110 { grid-area: 2 / 5 / 3 / 6; }
+
+      .room-201 { grid-area: 1 / 8 / 2 / 9; }
+      .room-202 { grid-area: 1 / 9 / 2 / 10; }
+      .room-203 { grid-area: 1 / 10 / 2 / 11; }
+      .room-204 { grid-area: 1 / 11 / 2 / 12; }
+      .room-205 { grid-area: 1 / 12 / 2 / 13; }
+      .room-206 { grid-area: 2 / 8 / 3 / 9; }
+      .room-207 { grid-area: 2 / 9 / 3 / 10; }
+      .room-208 { grid-area: 2 / 10 / 3 / 11; }
+      .room-209 { grid-area: 2 / 11 / 3 / 12; }
+      .room-210 { grid-area: 2 / 12 / 3 / 13; }
+
+      .room-301 { grid-area: 8 / 1 / 9 / 2; }
+      .room-302 { grid-area: 8 / 2 / 9 / 3; }
+      .room-303 { grid-area: 8 / 3 / 9 / 4; }
+      .room-304 { grid-area: 8 / 4 / 9 / 5; }
+      .room-305 { grid-area: 8 / 5 / 9 / 6; }
+      .room-306 { grid-area: 7 / 1 / 8 / 2; }
+      .room-307 { grid-area: 7 / 2 / 8 / 3; }
+      .room-308 { grid-area: 7 / 3 / 8 / 4; }
+      .room-309 { grid-area: 7 / 4 / 8 / 5; }
+      .room-310 { grid-area: 7 / 5 / 8 / 6; }
+      .room-311 { grid-area: 8 / 8 / 9 / 9; }
+
+      .room-401 { grid-area: 8 / 9 / 9 / 10; }
+      .room-402 { grid-area: 8 / 10 / 9 / 11; }
+      .room-403 { grid-area: 8 / 11 / 9 / 12; }
+      .room-404 { grid-area: 8 / 12 / 9 / 13; }
+      .room-405 { grid-area: 7 / 9 / 8 / 10; }
+      .room-406 { grid-area: 7 / 10 / 8 / 11; }
+      .room-407 { grid-area: 7 / 11 / 8 / 12; }
+
+      .room-501 { grid-area: 3 / 5 / 4 / 6; }
+      .room-502 { grid-area: 3 / 8 / 4 / 9; }
+      .room-503 { grid-area: 6 / 2 / 7 / 3; }
+      .room-504 { grid-area: 6 / 9 / 7 / 10; } */
+    }
+
+    .layout-item {
+      background-color: #e0e7ff; /* Light blue */
+      border: 1px solid #c7d2fe;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4338ca; /* Indigo */
+      padding: 5px;
+      text-align: center;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .layout-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .layout-item.selected {
+      border: 2px solid #0d9488;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.5);
+      background-color: #99f6e4;
+    }
+
+/* .room-item {
+  padding: 10px;
+  margin: 5px;
+  border: 2px solid #ccc;
+  border-radius: 5px;
+  font-weight: bold;
+  text-align: center;
+} */
+     .room-item {
+      background-color: #d1fae5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+
+/* Hover effect for all */
+.room-item:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Status: Check In */
+.room-item.check-in {
+  background: linear-gradient(135deg, #f87171, #ef4444);
+  border-color: #ef4444;
+  color: white;
+}
+
+/* Status: Cleaning */
+.room-item.cleaning {
+  background: linear-gradient(135deg, #facc15, #eab308);
+  border-color: #eab308;
+  color: #1e1e1e;
+}
+
+/* Status: Available */
+.room-item.available {
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  border-color: #22c55e;
+  color: white;
+}
+
+
+    
+.room-item[style*="pointer-events: none"] {
+  cursor: not-allowed;
+}
+
+    /* .reception-area { background-color: #fef3c7; border-color: #fde68a; color: #92400e; }
+    .swimming-pool-area { background-color: #bfdbfe; border-color: #93c5fd; color: #1e40af; }
+    .banquet-hall-area { background-color: #e9d5ff; border-color: #d8b4fe; color: #6b21a8; }
+    .restaurant-area { background-color: #fecaca; border-color: #fca5a5; color: #b91c1c; }
+    .health-club-area { background-color: #dbeafe; border-color: #bfdbfe; color: #3b82f6; }
+    .game-zone-area { background-color: #fbcfe8; border-color: #f9a8d4; color: #be185d; }
+    .parking-area { background-color: #e5e7eb; border-color: #d1d5db; color: #4b5563; } */
+
+    /* Responsive adjustments for smaller screens (mobile first) */
+    @media (max-width: 767px) {
+      .room-layout-grid {
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+        grid-auto-rows: 80px;
+      }
+      .layout-item, .room-item {
+        font-size: 0.7rem;
+        padding: 3px;
+      }
+    }
+
+    /* Booking form specific styles */
+    #bookingDetailsForm {
+      text-align: left;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      display: none; /* Hidden by default */
+    }
+
+    #bookingDetailsForm label {
+      display: block;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 8px;
+      margin-top: 15px;
+    }
+
+    #bookingDetailsForm input[type="text"],
+    #bookingDetailsForm input[type="tel"],
+    #bookingDetailsForm input[type="number"] {
+      width: 100%;
+      padding: 10px 15px;
+      border: 1px solid #cbd5e0;
+      border-radius: 8px;
+      font-size: 1rem;
+      color: #2d3748;
+      box-sizing: border-box;
+    }
+
+    #bookingDetailsForm button {
+      margin-top: 25px;
+      width: 100%;
+      padding: 12px 25px;
+      background-color: #0d9488;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    #bookingDetailsForm button:hover {
+      background-color: #0f766e;
+    }
+    
+  </style>
+
+</head>
+<body>
+
+  <header class="bg-white shadow-sm py-4 px-4 sm:px-6 lg:px-8">
+    <nav class="max-w-6xl mx-auto flex justify-between items-center">
+      <a href="/home1" class="text-2xl font-bold text-teal-700">{{ company_webpage_name.webpage_name }}</a>
+      <div class="hidden md:flex space-x-6">
+        <a href="index.html" class="text-gray-600 hover:text-teal-700 font-medium transition duration-300">Home</a>
+        <a href="#" class="text-gray-600 hover:text-teal-700 font-medium transition duration-300">About Us</a>
+        <a href="#" class="text-gray-600 hover:text-teal-700 font-medium transition duration-300">Locations</a>
+        <a href="#" class="text-gray-600 hover:text-teal-700 font-medium transition duration-300">Contact</a>
+      </div>
+      <button class="md:hidden text-gray-600 hover:text-teal-700 focus:outline-none">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+      </button>
+    </nav>
+  </header>
+
+  <section class="relative z-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-12">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-800 mb-8 text-center">Book Your {{ company_webpage_name.webpage_name }} Space</h1>
+    <form class="bg-white p-6 sm:p-8 rounded-xl shadow-2xl flex flex-col md:flex-row items-center justify-center gap-4 md:gap-6 lg:gap-8 border border-gray-100" id="bookingForm">
+      <div class="flex-1 w-full md:w-auto">
+        <input type="date" id="date" name="date" required
+          class="w-full px-5 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-teal-500 focus:border-teal-500 text-gray-700 text-base transition duration-200 ease-in-out hover:border-teal-400">
+      </div>
+
+      <div class="flex-1 w-full md:w-auto">
+        <label for="checkin_time" class="sr-only">Check-in Time</label>
+        <input type="time" id="checkin_time" name="checkin_time" required
+          class="w-full px-5 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-teal-500 focus:border-teal-500 text-gray-700 text-base transition duration-200 ease-in-out hover:border-teal-400" />
+      </div>
+
+      <div class="flex-1 w-full md:w-auto">
+        <label for="duration" class="sr-only">Hours</label>
+        <select id="duration" name="duration" required
+          class="w-full px-5 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-teal-500 focus:border-teal-500 text-gray-700 text-base transition duration-200 ease-in-out hover:border-teal-400">
+          <option value="">Hours</option>
+          <option value="1">1 Hr</option>
+          <option value="2">2 Hrs</option>
+          <option value="3">3 Hrs</option>
+          <option value="4">4 Hrs</option>
+          <option value="5">5 Hrs</option>
+          <option value="6">6 Hrs</option>
+        </select>
+      </div>
+
+      <div class="flex-1 w-full md:w-auto">
+        <label for="room_type" class="sr-only">Room Type</label>
+        <select id="room_type" name="room_type" required class="w-full px-5 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-teal-500 focus:border-teal-500 text-gray-700 text-base transition duration-200 ease-in-out hover:border-teal-400">>
+          <option value="">Room Type</option>
+          <option value="Single Room">Single Room</option>
+          <option value="Double Room">Double Room</option>
+          <option value="Rooms">Rooms</option>
+        </select>
+      </div>
+
+      <!-- <div class="w-full md:w-auto">
+        <button type="submit"
+          class="w-full md:w-auto px-8 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg shadow-md transition duration-300 ease-in-out transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50">
+          Search Available Rooms
+        </button>
+      </div> -->
+    </form>
+  </section>
+
+  <section id="roomLayoutSection">
+  <!-- Heading & Subtext -->
+<div class="text-center mb-6" id="textcenter">
+  <h3 class="text-2xl font-bold text-gray-800">
+    {{ company_webpage_name.webpage_name }} Room Booking Facility Layout
+  </h3>
+  <p class="text-gray-600 mt-2">Click on an available room to select it.</p>
+</div>
+
+<!-- Room Legend Section -->
+<div class="room-legend mb-6 flex justify-center space-x-6 text-sm font-medium border-b pb-4" id="roomlegend">
+  <div class="flex items-center space-x-2">
+    <div class="w-5 h-5 rounded-sm border-2 border-red-600"></div>
+    <span class="text-gray-700">Booked (Check In)</span>
+  </div>
+  <div class="flex items-center space-x-2">
+    <div class="w-5 h-5 rounded-sm border-2 border-yellow-400"></div>
+    <span class="text-gray-700">Cleaning</span>
+  </div>
+  <div class="flex items-center space-x-2">
+    <div class="w-5 h-5 rounded-sm border-2 border-green-600"></div>
+    <span class="text-gray-700">Available</span>
+  </div>
+</div>
+
+
+<!-- Room Layout -->
+<div class="room-layout-grid" id="roomGrid">
+  {% for room in room_layout %}
+    <div class="layout-item room-item 
+                {% if room.status == 'Check In' %}check-in unclickable
+                {% elif room.status == 'Cleaning' %}cleaning unclickable
+                {% else %}available clickable{% endif %}"
+         data-room-id="{{ room.room_number }}"
+         data-room-type="{{ room.discription }}"
+         {% if room.status != 'Available' %}style="pointer-events: none; "{% endif %}>
+      {{ room.room_number }} ({{ room.discription }})<br>
+      
+    </div>
+  {% endfor %}
+</div>
+
+
+  <div id="roomLayoutActions" class="mt-8 flex justify-center space-x-4">
+      <button id="bookNowButton" class="py-3 px-6 bg-teal-600 hover:bg-teal-700 text-white font-semibold rounded-lg transition duration-300 ease-in-out hidden" onclick="showBookingForm()">
+        Book Now
+      </button>
+    </div>
+
+
+
+    <form id="bookingDetailsForm">
+      <h4 class="text-xl font-semibold text-gray-900 mb-4 text-center">Enter Your Details</h4>
+      <div class="mb-4">
+        <label for="customerName">Full Name:</label>
+        <input type="text" id="customerName" name="customerName" required placeholder="Your Full Name">
+      </div>
+      <div class="mb-4">
+        <label for="contactNumber">Contact Number:</label>
+        <input type="tel" id="contactNumber" name="contactNumber" required placeholder="e.g., +91 9876543210">
+      </div>
+      <div class="mb-4">
+        <label for="bookingHours">Booking Hours:</label>
+        <input type="number" id="bookingHours" name="bookingHours" min="1" max="6" required placeholder="e.g., 3">
+      </div>
+      <div class="mb-4">
+        <label for="price">Price:</label>
+        <input type="text" id="price" name="price" readonly placeholder="Auto-calculated">
+      </div>
+      <button type="submit">Confirm Booking</button>
+    </form>
+  </section>
+
+  <footer class="bg-gray-800 text-white py-8 px-4 sm:px-6 lg:px-8 mt-12">
+    <div class="max-w-6xl mx-auto text-center md:flex md:justify-between md:items-center">
+      <p class="text-sm mb-4 md:mb-0">&copy; 2025 {{company_webpage_name.webpage_name}}. All rights reserved.</p>
+      <div class="flex justify-center space-x-6">
+        <a href="#" class="text-gray-400 hover:text-white transition duration-300">Privacy Policy</a>
+        <a href="#" class="text-gray-400 hover:text-white transition duration-300">Terms of Service</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="messageModal" class="modal-overlay">
+    <div class="modal-content">
+      <h3 id="modalTitle"></h3>
+      <p id="modalMessage"></p>
+      <button onclick="hideMessageModal()">Got It!</button>
+    </div>
+  </div>
+
+  <script>
+    let selectedRoomId = null;
+    let selectedRoomType = null;
+    let preSelectedDuration = null;
+
+    function showMessageModal(title, message) {
+      const modal = document.getElementById('messageModal');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalMessage = document.getElementById('modalMessage');
+
+      modalTitle.textContent = title;
+      modalMessage.textContent = message;
+
+      modal.classList.add('show');
+    }
+
+    function hideMessageModal() {
+      const modal = document.getElementById('messageModal');
+      modal.classList.remove('show');
+    }
+
+    function showRoomLayout() {
+      document.getElementById('roomLayoutSection').style.display = 'block';
+      // Scroll to the room layout section
+      document.getElementById('roomLayoutSection').scrollIntoView({ behavior: 'smooth' });
+      // Reset state
+      document.getElementById('bookNowButton').classList.add('hidden');
+      document.getElementById('bookingDetailsForm').style.display = 'none';
+      document.querySelectorAll('.layout-item').forEach(item => item.classList.remove('selected'));
+      selectedRoomId = null;
+      selectedRoomType = null;
+    }
+
+    function showBookingForm() {
+      document.getElementById('roomGrid').style.display = 'none'; // Hide room layout
+      document.getElementById('roomLayoutActions').style.display = 'none'; // Hide layout buttons
+      document.getElementById('roomlegend').style.display = 'none';
+      document.getElementById('bookingDetailsForm').style.display = 'block'; // Show booking form
+      document.getElementById('textcenter').style.display = 'none';
+      // Pre-fill booking hours if duration was selected in the main form
+      if (preSelectedDuration) {
+        document.getElementById('bookingHours').value = preSelectedDuration;
+      }
+    }
+    // Sync duration dropdown to bookingHours input
+      document.getElementById("duration").addEventListener("change", function () {
+        const selectedDuration = this.value;
+        const bookingHoursInput = document.getElementById("bookingHours");
+
+        if (selectedDuration) {
+          bookingHoursInput.value = selectedDuration;
+        } else {
+          bookingHoursInput.value = "";
+        }
+      });
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    const dateInput = document.getElementById("date");
+    const timeInput = document.getElementById("checkin_time");
+    const roomGrid = document.getElementById("roomGrid");
+    const bookNowButton = document.getElementById("bookNowButton");
+
+    // Get the room type from the URL (?room_type=Single Room)
+    const urlParams = new URLSearchParams(window.location.search);
+    const roomType = urlParams.get("room_type");
+
+    function fetchRooms() {
+        if (!dateInput.value || !timeInput.value) return;
+
+        const datetimeStr = `${dateInput.value} ${timeInput.value}:00`;
+
+        fetch(`/api/method/travl_app.web_api.avilable.get_room_bookings?datetime_str=${encodeURIComponent(datetimeStr)}&room_type=${encodeURIComponent(roomType)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (!data.message) return;
+
+                let html = "";
+                data.message.forEach(room => {
+                    let statusClass = "";
+                    let isAvailable = false;
+
+                    if (room.status === "Check In") {
+                        statusClass = "check-in unclickable";
+                    } else if (room.status === "Cleaning") {
+                        statusClass = "cleaning unclickable";
+                    } else {
+                        statusClass = "available clickable";
+                        isAvailable = true;
+                    }
+
+                    html += `
+                        <div class="layout-item room-item ${statusClass}"
+                             data-room-id="${room.room}"
+                             data-room-status="${room.status}"
+                             ${!isAvailable ? 'style="pointer-events:none;"' : ''}>
+                            ${room.room} (${room.discription || ""})
+                        </div>
+                    `;
+                });
+
+                roomGrid.innerHTML = html;
+
+                // Re-bind click events after updating the grid
+                document.querySelectorAll(".room-item").forEach(item => {
+                    item.addEventListener("click", () => {
+                        document.querySelectorAll(".room-item").forEach(room => room.classList.remove("selected"));
+                        item.classList.add("selected");
+
+                        const roomStatus = item.dataset.roomStatus;
+                        if (roomStatus === "Available") {
+                            bookNowButton.classList.remove("hidden");
+                        } else {
+                            bookNowButton.classList.add("hidden");
+                        }
+                    });
+                });
+            })
+            .catch(err => console.error("Error fetching rooms:", err));
+    }
+
+    dateInput.addEventListener("change", fetchRooms);
+    timeInput.addEventListener("change", fetchRooms);
+});
+
+
+
+
+
+   document.addEventListener('DOMContentLoaded', () => {
+    function getCheckInDateTime() {
+      const date = document.getElementById("date").value;             // e.g., "2025-08-05"
+      const time = document.getElementById("checkin_time").value;     // e.g., "14:30"
+
+      if (!date || !time) {
+        alert("Please select both date and time.");
+        return null;
+      }
+
+      const [hour, minute] = time.split(":");
+
+      // Combine into full datetime string
+      const check_in_time_str = `${date}T${hour}:${minute}`;
+      const check_in_time = new Date(check_in_time_str);
+      const now = new Date();
+
+      // Validate against current time
+      if (check_in_time < now) {
+        alert("Check-in time cannot be in the past.");
+        return null;
+      }
+
+      // Return formatted datetime string if valid
+      const formatted = `${date} ${hour}:${minute}:00`;
+      console.log("Check-in Time:", formatted);
+      return formatted;
+    }
+
+
+
+  // Pre-select room type from URL (optional)
+const urlParams = new URLSearchParams(window.location.search);
+const roomTypeFromUrl = urlParams.get('room_type'); // fixed name here
+if (roomTypeFromUrl) {
+  const roomTypeSelect = document.getElementById('room_type');
+  if (roomTypeSelect) {
+    for (let i = 0; i < roomTypeSelect.options.length; i++) {
+      if (roomTypeSelect.options[i].value === roomTypeFromUrl) {
+        roomTypeSelect.selectedIndex = i;
+        break;
+      }
+    }
+  }
+}
+
+
+  // Show room layout on page load directly (replaces button click)
+  showRoomLayout();
+
+  // Room selection handling
+  const roomItems = document.querySelectorAll('.room-item');
+  roomItems.forEach(item => {
+    item.addEventListener('click', () => {
+      roomItems.forEach(room => room.classList.remove('selected'));
+      item.classList.add('selected');
+      selectedRoomId = item.dataset.roomId;
+      selectedRoomType = item.dataset.roomType;
+      document.getElementById('bookNowButton')?.classList.remove('hidden');
+    });
+  });
+});
+
+
+ // Handle room search form
+document.getElementById("bookingForm").addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const date = document.querySelector('[name="date"]').value;
+  const checkinTime = document.querySelector('[name="checkin_time"]').value;
+  const duration = document.querySelector('[name="duration"]').value;
+  const roomType = document.querySelector('[name="room_type"]').value;
+
+  preSelectedDuration = duration;
+
+  if (!location || !checkinTime || !duration || !roomType) {
+    showMessageModal("Missing Information", "Please fill in all booking details to search for rooms.");
+    return;
+  }
+
+  console.log("Booking Search:", { checkinTime, duration, roomType });
+  showRoomLayout(); // Your own function to display rooms
+});
+
+// Handle room selection
+document.querySelectorAll(".layout-item").forEach((item) => {
+  item.addEventListener("click", () => {
+    selectedRoomId = item.dataset.roomId;
+    selectedRoomType = item.dataset.roomType;
+    document.getElementById("bookNowButton").classList.remove("hidden");
+  });
+});
+
+// Handle final booking form
+document.getElementById("bookingDetailsForm").addEventListener("submit", async function (event) {
+  event.preventDefault();
+
+  const name = document.getElementById("customerName").value;
+  const contact = document.getElementById("contactNumber").value;
+    console.log("Contact Number:", contact);
+  const duration = parseInt(document.getElementById("bookingHours").value);
+  // Get the date and time from inputs
+  const date = document.getElementById("date").value;
+  const checkinInput = document.getElementById("checkin_time").value;
+  
+
+  const room = selectedRoomId;
+
+  // Validation
+  if (!room || !name || !contact || !duration || !checkinInput) {
+    showMessageModal("Error", "Please fill in all fields.");
+    return;
+  }
+
+  // Combine into one datetime string
+  if (!date || !checkinInput) {
+    showMessageModal("Error", "Please select both date and time.");
+    return;
+  }
+
+  if (!contact.startsWith("+")) {
+    showMessageModal("Error", "Contact number must include country code (e.g., +91).");
+    return;
+  }
+
+
+const [hours, minutes] = checkinInput.split(":");
+const check_in_time = `${date} ${hours}:${minutes}:00`; // "YYYY-MM-DD HH:MM:00"
+
+
+console.log("Check-in time:", check_in_time);
+
+
+  const payload = {
+    name,
+    contact,
+    duration,
+    check_in_time,
+    room,
+    location,
+  };
+  console.log(payload)
+
+ try {
+    const headers = {
+      "Content-Type": "application/json"
+    };
+    if (window.csrf_token) {
+      headers["X-Frappe-CSRF-Token"] = window.csrf_token;
+    }
+
+    const response = await fetch("/api/method/travl_app.web_api.booking.create_booking", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload)
+    });
+
+    const result = await response.json();
+    console.log("API Result:", result);
+    const abc=result.message.message
+
+   if (abc === "Booking created") {
+  console.log("sambavam work aneee.......");
+      
+     
+
+      const check_out_time=result.message.check_out_time
+
+      showMessageModal("Booking Saved", `Room booked successfully. Checkout at ${check_out_time}`);
+      console.log(check_out_time)
+
+
+    } else if (result._server_messages) {
+      const msg = JSON.parse(result._server_messages)[0] || "Booking failed.";
+      showMessageModal("Error", msg.replace(/<[^>]+>/g, ''));
+    } else {
+      showMessageModal("Error", "Booking failed.");
+    }
+  } catch (err) {
+    console.error("Booking failed:", err);
+    showMessageModal("Error", err.message || "Something went wrong.");
+  }
+});
+
+
+
+
+  </script>
+</body>
+</html>

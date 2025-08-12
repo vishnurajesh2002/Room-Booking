@@ -57,7 +57,7 @@ app_license = "mit"
 # ----------
 
 # application home page (will override Website Settings)
-# home_page = "login"
+home_page = "home1"
 
 # website user home page (by Role)
 # role_home_page = {
@@ -241,4 +241,14 @@ app_license = "mit"
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
+
+
+scheduler_events = {
+    "cron": {
+        "* * * * *": [
+            "travl_app.web_api.booking.process_booking_statuses"
+        ]
+    }
+}
+
 
