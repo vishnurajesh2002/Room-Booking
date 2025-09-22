@@ -430,7 +430,7 @@
                 {% if room.status == 'Check In' %}check-in unclickable
                 {% elif room.status == 'Cleaning' %}cleaning unclickable
                 {% else %}available clickable{% endif %}"
-         data-room-id="{{ room.room_number }}"
+         data-room-id="{{ room.name }}"
          data-room-type="{{ room.discription }}"
          {% if room.status != 'Available' %}style="pointer-events: none; "{% endif %}>
       {{ room.room_number }} ({{ room.discription }})<br>
@@ -484,7 +484,8 @@
     <div class="modal-content">
       <h3 id="modalTitle"></h3>
       <p id="modalMessage"></p>
-      <button onclick="hideMessageModal()">Got It!</button>
+      <button onclick="handleGotIt()">Got It!</button>
+
     </div>
   </div>
 
@@ -543,6 +544,11 @@
           bookingHoursInput.value = "";
         }
       });
+function handleGotIt() {
+  // Clear browser cache (force reload with cache bypass)
+  window.location.href = "howRoomLayout"; 
+  window.location.reload(true); // true = reload from server, bypass cache
+}
 
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -642,7 +648,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
       // Return formatted datetime string if valid
       const formatted = `${date} ${hour}:${minute}:00`;
-      console.log("Check-in Time:", formatted);
       return formatted;
     }
 
@@ -697,7 +702,6 @@ document.getElementById("bookingForm").addEventListener("submit", function (even
     return;
   }
 
-  console.log("Booking Search:", { checkinTime, duration, roomType });
   showRoomLayout(); // Your own function to display rooms
 });
 
@@ -716,7 +720,6 @@ document.getElementById("bookingDetailsForm").addEventListener("submit", async f
 
   const name = document.getElementById("customerName").value;
   const contact = document.getElementById("contactNumber").value;
-    console.log("Contact Number:", contact);
   const duration = parseInt(document.getElementById("bookingHours").value);
   // Get the date and time from inputs
   const date = document.getElementById("date").value;
@@ -724,9 +727,12 @@ document.getElementById("bookingDetailsForm").addEventListener("submit", async f
   
 
   const room = selectedRoomId;
+  console.log(room);
+  
 
   // Validation
   if (!room || !name || !contact || !duration || !checkinInput) {
+    
     showMessageModal("Error", "Please fill in all fields.");
     return;
   }
@@ -747,7 +753,6 @@ const [hours, minutes] = checkinInput.split(":");
 const check_in_time = `${date} ${hours}:${minutes}:00`; // "YYYY-MM-DD HH:MM:00"
 
 
-console.log("Check-in time:", check_in_time);
 
 
   const payload = {
@@ -758,7 +763,6 @@ console.log("Check-in time:", check_in_time);
     room,
     location,
   };
-  console.log(payload)
 
  try {
     const headers = {
@@ -775,18 +779,15 @@ console.log("Check-in time:", check_in_time);
     });
 
     const result = await response.json();
-    console.log("API Result:", result);
     const abc=result.message.message
 
    if (abc === "Booking created") {
-  console.log("sambavam work aneee.......");
       
      
 
       const check_out_time=result.message.check_out_time
 
       showMessageModal("Booking Saved", `Room booked successfully. Checkout at ${check_out_time}`);
-      console.log(check_out_time)
 
 
     } else if (result._server_messages) {
